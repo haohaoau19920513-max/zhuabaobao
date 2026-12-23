@@ -297,7 +297,7 @@ let W; function dexRefresh(){ if(dbOn)return; try{const code=$('#compile').textC
   W?.terminate();W=new Worker(URL.createObjectURL(new Blob([code],{type:'text/javascript'})));W.onmessage=e=>{W.terminate();if(e.data.d?.length>=DEX.length){const a=FORMS.length;DEX=e.data.d;index();nameRe=null;setS('dex',1,`${DEX.length} 種、${FORMS.length} 個型態`);if(FORMS.length!==a){if($('#dexd').open)dexView();if($('#news').open)srcView()}}else setS('dex',0,'連線失敗，沿用內建資料')};W.onerror=()=>setS('dex',0,'連線失敗，沿用內建資料');W.postMessage({S:SRC,co:J('d-cos'),pa:J('d-patch')})}catch(e){setS('dex',0,'沿用內建資料')} }
 /* ---------- 地圖與側欄 ---------- */
 const S=Object.assign({mode:'raid',rg:'158'},store.get('v2',{}),{q:'',lv:'',iv:'',km:0,sub:'on',cen:[24.18,120.69]});
-if(S.rg==='near')S.rg='158';
+if(S.rg==='near'||TWN.includes(S.rg))S.rg='158';
 let map,ready=0,labs=[],dots=new Map(),lim=30,me;
 const isMap=()=>!!MODE[S.mode], MN={raid:'團體戰',max:'極巨化對戰',wild:'寶可夢'};
 const save=()=>store.set('v2',{mode:S.mode,rg:S.rg});
@@ -351,7 +351,7 @@ function drawMap(){ if(!isMap())return; shown=pts(); if(!ready)return; map.getSo
   map.setPaintProperty('wf','fill-color',['case',['in',['get','i'],['literal',hot]],'#d6463c',['in',['get','i'],['literal',world?CT.map(c=>c.id):[S.rg]]],'#a9c8f5','#fff']);
   map.setPaintProperty('tf','fill-color',['case',['==',['get','n'],S.rg],'#a9c8f5',hot.includes('158')?'#d6463c':'#e3eefc']);
   const add=(lo,la,t,k)=>{const b=document.createElement('button');b.className='mk';b.innerHTML=`<i></i><span>${esc(t)}</span>`;b.onclick=e=>{e.stopPropagation();setRg(k)};labs.push(new maplibregl.Marker({element:b}).setLngLat([lo,la]).addTo(map));b.setAttribute('aria-label',t)};
-  if(!live){ if(S.rg==='158')for(const f of TW.features){const n=f.properties.n,b=f.b,c=CEN[n]||[(b[0]+b[2])/2,(b[1]+b[3])/2];add(c[0],c[1],/新竹|嘉義/.test(n)?n:n.slice(0,-1),n)} if(world)for(const c of CT)add(c.lo,c.la,c.zh,c.id)}
+  if(!live){ if(world)for(const c of CT)add(c.lo,c.la,c.zh,c.id)}
   far() }
 // 放大後，單點改用寶可夢圖示
 function markers(){ const keep=new Set();if(isMap()&&shown.length){const s=new Set();for(const f of map.queryRenderedFeatures({layers:['pp']})){const i=f.properties.i;if(s.has(i)||s.size>90)continue;s.add(i);const p=shown[i];if(!p)continue;const k=p.kind+p.la+p.lo+p.n;keep.add(k);if(dots.has(k))continue;const b=byN[p.n],fm=b&&(b.f.find(x=>x.k===p.fk)||b.f[0]),d=document.createElement('button');d.className='dot';d.innerHTML=`${fm?pic(fm):`<span class="pic egg">蛋</span>`}<em class="${p.kind==='wild'?'r':''}">${p.kind==='wild'?(p.iv??'?'):esc(p.lv||'?')+'★'}</em><span class="nm">${esc(b?.z||'未孵化')}</span>`;d.onclick=e=>{e.stopPropagation();pop(p)};dots.set(k,new maplibregl.Marker({element:d}).setLngLat([p.lo,p.la]).addTo(map))}}
@@ -376,7 +376,7 @@ const rgName=()=>S.rg==='all'?'全球':S.rg==='near'?'附近':S.rg==='158'?'全�
 function side(){ const {n,c,r}=counts(),live=PTS.length>0,f=x=>live?(x?` · ${x.toLocaleString()} 筆`:' · 尚無紀錄'):'',o=(v,l)=>`<option value="${esc(v)}" ${S.rg===v?'selected':''}>${esc(l)}</option>`;
   const ex=Object.keys(c).filter(k=>!CB[k]&&k);
   $('#rgl').textContent=MODE[S.mode].l+'地區';
-  const h=o('158','台灣（含離島）'+f(c['158']))+o('all','全球'+f(n))+o('near','搜尋中心附近')+`<optgroup label="台灣縣市">${TWN.map(x=>o(x,x+f(r[x]))).join('')}</optgroup><optgroup label="國家與地區">${CT.slice(1).map(x=>o(x.id,x.zh+f(c[x.id]))).join('')}${ex.map(k=>o(k,cname(k)+f(c[k]))).join('')}${c['']?o('','未標示地區'+f(c[''])):''}</optgroup>`;
+  const h=o('158','台灣（含離島）'+f(c['158']))+o('all','全球'+f(n))+o('near','搜尋中心附近')+`<optgroup label="國家與地區">${CT.slice(1).map(x=>o(x.id,x.zh+f(c[x.id]))).join('')}${ex.map(k=>o(k,cname(k)+f(c[k]))).join('')}${c['']?o('','未標示地區'+f(c[''])):''}</optgroup>`;
   if(side.h!==h&&document.activeElement!==$('#rg')){$('#rg').innerHTML=side.h=h;}
   if($('#rg').value!==S.rg)$('#rg').value=S.rg;
   $('#rgn').textContent=live?`共收錄 ${Object.keys(c).filter(Boolean).length} 個國家或地區。未收錄的區域仍可能有${MN[S.mode]}。`:'即時座標還沒接上，目前顯示頭目與檔期。';
